@@ -1,102 +1,85 @@
-import UIKit
+import SwiftUI
 
-class ProfileViewController: UIViewController {
+// Profile screen: avatar, name, stats, and yearly goal.
+struct ProfileView: View {
 
-    private let loggedValue = UILabel()
-    private let ratingValue = UILabel()
-    private let friendsValue = UILabel()
-    private let goalLabel = UILabel()
-    private let goalProgress = UIProgressView(progressViewStyle: .default)
+    // Shared data so stats match what's been logged.
+    @Environment(MediaStore.self) private var store
+
+    // UI-only for now, so it stays local instead of in the store.
+    @State private var isPublic = true
+
+    // Goal of 12 entries a year (about one a month).
     private let yearlyGoal = 12
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        title = "Profile"
-        view.backgroundColor = .systemBackground
-        setupLayout()
+    // Helper: average rating as text; kept separate so the empty check doesn't clutter the layout.
+    private var averageRating: String {
+        // Avoid dividing by zero when there are no entries.
+        guard !store.items.isEmpty else { return "-" }
+        let avg = Double(store.items.map { $0.rating }.reduce(0, +)) / Double(store.items.count)
+        return String(format: "%.1f", avg)
     }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        updateStats()
-    }
+    var body: some View {
+        VStack(spacing: 16) {
 
-    private func setupLayout() {
-        let avatar = UIImageView(image: UIImage(systemName: "person.crop.circle.fill"))
-        avatar.tintColor = .systemIndigo
-        avatar.contentMode = .scaleAspectFit
-        avatar.heightAnchor.constraint(equalToConstant: 100).isActive = true
+            // Placeholder profile picture using an SF Symbol.
+            Image(systemName: "person.crop.circle.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 100)
+                .foregroundStyle(.indigo)
 
-        let nameLabel = UILabel()
-        nameLabel.text = "Your Name"
-        nameLabel.font = UIFont.preferredFont(forTextStyle: .title2)
-        nameLabel.textAlignment = .center
+            // Name and handle grouped with tighter spacing so they read as one block.
+            VStack(spacing: 4) {
+                Text("Your Name")
+                    .font(.title2)
+                Text("@yourhandle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
 
-        let handleLabel = UILabel()
-        handleLabel.text = "@yourhandle"
-        handleLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        handleLabel.textColor = .secondaryLabel
-        handleLabel.textAlignment = .center
+            // Three stats side by side using the StatView helper below.
+            HStack {
+                StatView(value: "\(store.items.count)", caption: "Logged")
+                StatView(value: averageRating, caption: "Avg Rating")
+                StatView(value: "\(store.friends.count)", caption: "Friends")
+            }
 
-        let stats = UIStackView(arrangedSubviews: [
-            makeStat(value: loggedValue, caption: "Logged"),
-            makeStat(value: ratingValue, caption: "Avg Rating"),
-            makeStat(value: friendsValue, caption: "Friends")
-        ])
-        stats.axis = .horizontal
-        stats.distribution = .fillEqually
+            VStack(alignment: .leading) {
+                // min() caps it at the goal so it never says "15 of 12".
+                Text("Yearly goal: \(min(store.items.count, yearlyGoal)) of \(yearlyGoal) logged")
+                    .font(.headline)
+                // ProgressView needs 0 to 1; min() stops it overflowing past full.
+                ProgressView(value: min(Double(store.items.count) / Double(yearlyGoal), 1))
+            }
 
-        goalLabel.font = UIFont.preferredFont(forTextStyle: .headline)
+            Toggle("Public profile", isOn: $isPublic)
 
-        let publicLabel = UILabel()
-        publicLabel.text = "Public profile"
-        let publicSwitch = UISwitch()
-        publicSwitch.isOn = true
-        let publicRow = UIStackView(arrangedSubviews: [publicLabel, publicSwitch])
-        publicRow.axis = .horizontal
-        publicRow.alignment = .center
-
-        let main = UIStackView(arrangedSubviews: [avatar, nameLabel, handleLabel, stats, goalLabel, goalProgress, publicRow])
-        main.axis = .vertical
-        main.spacing = 16
-        main.setCustomSpacing(4, after: nameLabel)
-        main.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(main)
-
-        let guide = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            main.topAnchor.constraint(equalTo: guide.topAnchor, constant: 24),
-            main.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 20),
-            main.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -20)
-        ])
-    }
-
-    private func makeStat(value: UILabel, caption: String) -> UIStackView {
-        value.font = UIFont.preferredFont(forTextStyle: .title1)
-        value.textAlignment = .center
-        let captionLabel = UILabel()
-        captionLabel.text = caption
-        captionLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
-        captionLabel.textColor = .secondaryLabel
-        captionLabel.textAlignment = .center
-        let stack = UIStackView(arrangedSubviews: [value, captionLabel])
-        stack.axis = .vertical
-        stack.spacing = 2
-        return stack
-    }
-
-    private func updateStats() {
-        let items = SampleData.items
-        loggedValue.text = "\(items.count)"
-        if items.isEmpty {
-            ratingValue.text = "-"
-        } else {
-            let avg = Double(items.map { $0.rating }.reduce(0, +)) / Double(items.count)
-            ratingValue.text = String(format: "%.1f", avg)
+            // Pushes everything to the top of the screen.
+            Spacer()
         }
-        friendsValue.text = "\(SampleData.friends.count)"
-        goalLabel.text = "Yearly goal: \(min(items.count, yearlyGoal)) of \(yearlyGoal) logged"
-        goalProgress.progress = min(Float(items.count) / Float(yearlyGoal), 1)
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .navigationTitle("Profile")
+    }
+}
+
+// Helper view for one stat, reused three times instead of copy-pasting (replaces makeStat()).
+struct StatView: View {
+    let value: String
+    let caption: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.title)
+            Text(caption)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Equal width so all three stats line up evenly.
+        .frame(maxWidth: .infinity)
     }
 }
 //code assisted by claude.ai
