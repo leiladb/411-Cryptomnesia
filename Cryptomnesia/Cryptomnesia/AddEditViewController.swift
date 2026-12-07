@@ -1,141 +1,124 @@
-import UIKit
+import SwiftUI
 
-class AddEditViewController: UIViewController {
+// One screen for both adding and editing since the form is identical either way.
+struct AddEditView: View {
 
-    var editingIndex: Int?
+    // Shared data so we can read and save items.
+    @Environment(MediaStore.self) private var store
 
-    private let titleField = UITextField()
-    private let typeControl = UISegmentedControl(items: MediaType.allCases.map { $0.rawValue })
-    private let ratingSlider = UISlider()
-    private let ratingValueLabel = UILabel()
-    private let notesView = UITextView()
-    private let shareSwitch = UISwitch()
+    // Closes this screen after saving, replaces popViewController.
+    @Environment(\.dismiss) private var dismiss
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        title = editingIndex == nil ? "Add Entry" : "Edit Entry"
-        setupLayout()
-        loadExistingItem()
+    // nil = adding a new entry, a number = editing the item at that index.
+    var editingIndex: Int? = nil
 
-        let tap = UITapGestureRecognizer(target: view, action: #selector(UIView.endEditing(_:)))
-        tap.cancelsTouchesInView = false
-        view.addGestureRecognizer(tap)
+    // Form values; @State makes the screen redraw when they change.
+    @State private var title = ""
+    @State private var type: MediaType = .movie
+    @State private var rating = 3.0 // Double because Slider needs one, converted to Int on save.
+    @State private var notes = ""
+    @State private var isShared = false
+
+    // Shows the "Missing title" popup when true.
+    @State private var showMissingTitle = false
+
+    var body: some View {
+        // Form gives a standard iOS layout without manual spacing/constraints.
+        Form {
+            Section("Title") {
+                TextField("e.g. Dune, Currents, Piranesi", text: $title)
+            }
+
+            Section("Type") {
+                Picker("Type", selection: $type) {
+                    ForEach(MediaType.allCases, id: \.self) { type in
+                        Text(type.rawValue).tag(type)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section("Rating") {
+                HStack(spacing: 12) {
+                    // step: 1 snaps to whole numbers, no manual rounding needed.
+                    Slider(value: $rating, in: 1...5, step: 1)
+                    // Fixed width so the slider doesn't shift as the number changes.
+                    Text("\(Int(rating)) / 5")
+                        .frame(width: 50)
+                }
+            }
+
+            Section("Notes") {
+                // Multi-line text box, like UITextView.
+                TextEditor(text: $notes)
+                    .frame(height: 120)
+            }
+
+            Section {
+                Toggle("Share with friends", isOn: $isShared)
+            }
+
+            Section {
+                Button("Save", action: save)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .navigationTitle(editingIndex == nil ? "Add Entry" : "Edit Entry")
+        // Fill in the form when the screen opens (only matters when editing).
+        .onAppear(perform: loadExistingItem)
+        // Popup shown if you try to save without a title.
+        .alert("Missing title", isPresented: $showMissingTitle) {
+            Button("OK") {}
+        } message: {
+            Text("Please enter a title.")
+        }
     }
 
-    // MARK: - Layout
-
-    private func setupLayout() {
-        titleField.placeholder = "e.g. Dune, Currents, Piranesi"
-        titleField.borderStyle = .roundedRect
-        titleField.returnKeyType = .done
-        titleField.addTarget(titleField, action: #selector(UIResponder.resignFirstResponder), for: .editingDidEndOnExit)
-
-        typeControl.selectedSegmentIndex = 0
-
-        ratingSlider.minimumValue = 1
-        ratingSlider.maximumValue = 5
-        ratingSlider.value = 3
-        ratingSlider.addTarget(self, action: #selector(ratingChanged), for: .valueChanged)
-        ratingValueLabel.text = "3 / 5"
-        ratingValueLabel.widthAnchor.constraint(equalToConstant: 50).isActive = true
-
-        let ratingRow = UIStackView(arrangedSubviews: [ratingSlider, ratingValueLabel])
-        ratingRow.axis = .horizontal
-        ratingRow.spacing = 12
-        ratingRow.alignment = .center
-
-        notesView.font = UIFont.preferredFont(forTextStyle: .body)
-        notesView.layer.borderColor = UIColor.separator.cgColor
-        notesView.layer.borderWidth = 1
-        notesView.layer.cornerRadius = 8
-        notesView.heightAnchor.constraint(equalToConstant: 120).isActive = true
-
-        let shareLabel = makeLabel("Share with friends")
-        shareLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let shareRow = UIStackView(arrangedSubviews: [shareLabel, shareSwitch])
-        shareRow.axis = .horizontal
-        shareRow.alignment = .center
-
-        var config = UIButton.Configuration.filled()
-        config.title = "Save"
-        config.buttonSize = .large
-        let saveButton = UIButton(configuration: config)
-        saveButton.addTarget(self, action: #selector(saveTapped), for: .touchUpInside)
-
-        let form = UIStackView(arrangedSubviews: [
-            makeLabel("Title"), titleField,
-            makeLabel("Type"), typeControl,
-            makeLabel("Rating"), ratingRow,
-            makeLabel("Notes"), notesView,
-            shareRow, saveButton
-        ])
-        form.axis = .vertical
-        form.spacing = 10
-        form.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(form)
-
-        let guide = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            form.topAnchor.constraint(equalTo: guide.topAnchor, constant: 16),
-            form.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 20),
-            form.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -20)
-        ])
-    }
-
-    private func makeLabel(_ text: String) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = UIFont.preferredFont(forTextStyle: .headline)
-        return label
-    }
-
+    // Helper: fills the form with the item being edited; kept separate to keep body clean.
     private func loadExistingItem() {
+        // Adding a new entry, so leave the form blank.
         guard let index = editingIndex else { return }
-        let item = SampleData.items[index]
-        titleField.text = item.title
-        typeControl.selectedSegmentIndex = MediaType.allCases.firstIndex(of: item.type) ?? 0
-        ratingSlider.value = Float(item.rating)
-        ratingValueLabel.text = "\(item.rating) / 5"
-        notesView.text = item.notes
-        shareSwitch.isOn = item.isShared
+
+        let item = store.items[index]
+        title = item.title
+        type = item.type
+        rating = Double(item.rating)
+        notes = item.notes
+        isShared = item.isShared
     }
 
-    // MARK: - Actions
+    // Helper: validates and saves; kept separate so all save logic is in one spot.
+    private func save() {
+        // Trim spaces so a blank-looking title doesn't count.
+        let name = title.trimmingCharacters(in: .whitespaces)
 
-    @objc private func ratingChanged() {
-        let rounded = ratingSlider.value.rounded()
-        ratingSlider.value = rounded
-        ratingValueLabel.text = "\(Int(rounded)) / 5"
-    }
-
-    @objc private func saveTapped() {
-        let name = (titleField.text ?? "").trimmingCharacters(in: .whitespaces)
+        // Block saving without a title.
         guard !name.isEmpty else {
-            let alert = UIAlertController(title: "Missing title",
-                                          message: "Please enter a title.",
-                                          preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "OK", style: .default))
-            present(alert, animated: true)
+            showMissingTitle = true
             return
         }
 
-        let date = editingIndex.map { SampleData.items[$0].date }
+        // Keep the original date when editing, use today's date for new entries.
+        let date = editingIndex.map { store.items[$0].date }
             ?? Date().formatted(date: .abbreviated, time: .omitted)
+
         let item = MediaItem(title: name,
-                             type: MediaType.allCases[typeControl.selectedSegmentIndex],
-                             rating: Int(ratingSlider.value.rounded()),
-                             notes: notesView.text,
+                             type: type,
+                             rating: Int(rating),
+                             notes: notes,
                              date: date,
-                             isShared: shareSwitch.isOn)
+                             isShared: isShared)
 
         if let index = editingIndex {
-            SampleData.items[index] = item
+            // Editing: replace the item in place.
+            store.items[index] = item
         } else {
-            SampleData.items.insert(item, at: 0)
+            // Adding: insert at the top so newest shows first.
+            store.items.insert(item, at: 0)
         }
-        navigationController?.popViewController(animated: true)
+
+        // Go back; Home refreshes on its own since it watches the same store.
+        dismiss()
     }
 }
-
 //code assisted by claude.ai
