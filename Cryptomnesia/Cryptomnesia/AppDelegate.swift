@@ -1,41 +1,21 @@
-//
-//  AppDelegate.swift
-//  Cryptomnesia
-//
-//  Created by Justin Cox on 10/31/26.
-//
+import SwiftUI
 
-import UIKit
-
+// SwiftUI app entry point, replaces the old AppDelegate + SceneDelegate.
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
+struct CryptomnesiaApp: App {
 
+    // One shared copy of the app's data, created once at the top so every screen sees the same thing.
+    @State private var store = MediaStore()
 
-
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
-        return true
+    var body: some Scene {
+        WindowGroup {
+            // NavigationStack is SwiftUI's version of UINavigationController.
+            NavigationStack {
+                HomeView()
+            }
+            // Hands the store to every screen so we don't pass it around manually.
+            .environment(store)
+        }
     }
-
-    // MARK: UISceneSession Lifecycle
-
-    func application(_ application: UIApplication,
-                     configurationForConnecting connectingSceneSession: UISceneSession,
-                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        print("1. configurationForConnecting called")
-
-        let config = UISceneConfiguration(name: "Default Configuration",
-                                          sessionRole: connectingSceneSession.role)
-        config.delegateClass = SceneDelegate.self
-        return config
-    }
-
-    func application(_ application: UIApplication, didDiscardSceneSessions sceneSessions: Set<UISceneSession>) {
-        // Called when the user discards a scene session.
-        // If any sessions were discarded while the application was not running, this will be called shortly after application:didFinishLaunchingWithOptions.
-        // Use this method to release any resources that were specific to the discarded scenes, as they will not return.
-    }
-
-
 }
-
+//code assisted by claude.ai
