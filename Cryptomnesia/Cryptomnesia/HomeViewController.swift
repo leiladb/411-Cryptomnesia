@@ -1,132 +1,100 @@
-import UIKit
+import SwiftUI
 
-class HomeViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
+// Main screen: Profile/Friends buttons, a filter, and the media list.
+struct HomeView: View {
 
-    private let filterControl = UISegmentedControl()
-    private let tableView = UITableView()
-    private var visible: [(index: Int, item: MediaItem)] = []
+    // Shared data passed down from the App file.
+    @Environment(MediaStore.self) private var store
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        title = "My Media"
-        view.backgroundColor = .systemBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .add, target: self, action: #selector(addTapped))
-        setupLayout()
-    }
+    // nil = "All", otherwise a specific type (cleaner than using index 0 as "All").
+    @State private var filter: MediaType? = nil
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        reload()
-    }
-
-    // MARK: - Layout
-
-    private func setupLayout() {
-        let profileButton = makeButton(title: "Profile", symbol: "person.crop.circle", action: #selector(profileTapped))
-        let friendsButton = makeButton(title: "Friends", symbol: "person.2", action: #selector(friendsTapped))
-
-        let buttonRow = UIStackView(arrangedSubviews: [profileButton, friendsButton])
-        buttonRow.axis = .horizontal
-        buttonRow.distribution = .fillEqually
-        buttonRow.spacing = 12
-
-        let filterTitles = ["All"] + MediaType.allCases.map { $0.rawValue }
-        for (i, name) in filterTitles.enumerated() {
-            filterControl.insertSegment(withTitle: name, at: i, animated: false)
-        }
-        filterControl.selectedSegmentIndex = 0
-        filterControl.addTarget(self, action: #selector(filterChanged), for: .valueChanged)
-
-        let header = UIStackView(arrangedSubviews: [buttonRow, filterControl])
-        header.axis = .vertical
-        header.spacing = 12
-        header.translatesAutoresizingMaskIntoConstraints = false
-
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "MediaCell")
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-
-        view.addSubview(header)
-        view.addSubview(tableView)
-
-        let guide = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: guide.topAnchor, constant: 12),
-            header.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
-            header.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
-
-            tableView.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 12),
-            tableView.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
-        ])
-    }
-
-    private func makeButton(title: String, symbol: String, action: Selector) -> UIButton {
-        var config = UIButton.Configuration.tinted()
-        config.title = title
-        config.image = UIImage(systemName: symbol)
-        config.imagePadding = 6
-        let button = UIButton(configuration: config)
-        button.addTarget(self, action: action, for: .touchUpInside)
-        return button
-    }
-
-    // MARK: - Data
-
-    private func reload() {
-        let selected = filterControl.selectedSegmentIndex
-        visible = SampleData.items.enumerated()
-            .filter { selected == 0 || $0.element.type == MediaType.allCases[selected - 1] }
+    // Filtered items, keeping each one's original index so editing updates the right item.
+    private var visible: [(index: Int, item: MediaItem)] {
+        store.items.enumerated()
+            .filter { filter == nil || $0.element.type == filter }
             .map { (index: $0.offset, item: $0.element) }
-        tableView.reloadData()
     }
 
-    // MARK: - Actions
+    var body: some View {
+        VStack(spacing: 12) {
 
-    @objc private func filterChanged() { reload() }
+            // Header: buttons + filter.
+            VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    // NavigationLink pushes a new screen, replaces pushViewController.
+                    NavigationLink {
+                        ProfileView()
+                    } label: {
+                        // maxWidth: .infinity makes both buttons equal width.
+                        Label("Profile", systemImage: "person.crop.circle")
+                            .frame(maxWidth: .infinity)
+                    }
+                    NavigationLink {
+                        FriendsView()
+                    } label: {
+                        Label("Friends", systemImage: "person.2")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                // Light tinted style, close to the old .tinted() buttons.
+                .buttonStyle(.bordered)
 
-    @objc private func addTapped() {
-        navigationController?.pushViewController(AddEditViewController(), animated: true)
+                // Segmented filter bound to `filter`, list updates automatically.
+                Picker("Filter", selection: $filter) {
+                    Text("All").tag(MediaType?.none)
+                    // Tags must be optional to match `filter`'s type.
+                    ForEach(MediaType.allCases, id: \.self) { type in
+                        Text(type.rawValue).tag(MediaType?.some(type))
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+            .padding(.horizontal)
+
+            // Header sits outside the List so the two buttons don't get treated as one tappable row.
+            List(visible, id: \.index) { entry in
+                // Tapping a row opens it for editing.
+                NavigationLink {
+                    AddEditView(editingIndex: entry.index)
+                } label: {
+                    MediaRow(item: entry.item)
+                }
+            }
+            // Plain style to match the old basic table view.
+            .listStyle(.plain)
+        }
+        .navigationTitle("My Media")
+        .toolbar {
+            // "+" opens a blank Add screen (no index = adding).
+            NavigationLink {
+                AddEditView()
+            } label: {
+                Image(systemName: "plus")
+            }
+        }
     }
+}
 
-    @objc private func profileTapped() {
-        navigationController?.pushViewController(ProfileViewController(), animated: true)
-    }
+// One list row, split out to keep HomeView's body short and readable.
+struct MediaRow: View {
+    let item: MediaItem
 
-    @objc private func friendsTapped() {
-        navigationController?.pushViewController(FriendsViewController(), animated: true)
-    }
-
-    // MARK: - UITableViewDataSource
-
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return visible.count
-    }
-
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "MediaCell", for: indexPath)
-        let item = visible[indexPath.row].item
+    var body: some View {
+        // Filled stars for the rating, empty for the rest (ex: ★★★★☆).
         let stars = String(repeating: "★", count: item.rating) + String(repeating: "☆", count: 5 - item.rating)
 
-        var content = cell.defaultContentConfiguration()
-        content.text = item.title
-        content.secondaryText = "\(item.type.rawValue)  \(stars)  \(item.date)"
-        content.image = UIImage(systemName: item.type.symbolName)
-        cell.contentConfiguration = content
-        cell.accessoryType = .disclosureIndicator
-        return cell
-    }
-
-    // MARK: - UITableViewDelegate
-
-    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: true)
-        let vc = AddEditViewController()
-        vc.editingIndex = visible[indexPath.row].index
-        navigationController?.pushViewController(vc, animated: true)
+        // Icon on the left, title + details stacked on the right.
+        Label {
+            VStack(alignment: .leading) {
+                Text(item.title)
+                Text("\(item.type.rawValue)  \(stars)  \(item.date)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: item.type.symbolName)
+        }
     }
 }
 //code assisted by claude.ai
