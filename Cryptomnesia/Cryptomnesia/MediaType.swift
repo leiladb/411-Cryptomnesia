@@ -1,11 +1,14 @@
 import Foundation
+import Observation // Needed for @Observable below.
 
+// The four media types; CaseIterable lets the pickers loop over them automatically.
 enum MediaType: String, CaseIterable {
     case movie = "Movie"
     case book = "Book"
     case music = "Music"
     case show = "Show"
 
+    // Icon for each type, kept here so every screen can reuse it.
     var symbolName: String {
         switch self {
         case .movie: return "film"
@@ -16,6 +19,7 @@ enum MediaType: String, CaseIterable {
     }
 }
 
+// One logged piece of media, unchanged from the UIKit version.
 struct MediaItem {
     var title: String
     var type: MediaType
@@ -25,14 +29,23 @@ struct MediaItem {
     var isShared: Bool
 }
 
+// A friend and the last thing they logged.
 struct Friend {
     var name: String
     var recentActivity: String
 }
 
-// Hard-coded sample data for Milestone 1
+// Shared data store; @Observable makes screens redraw automatically when it changes.
+// A class (not a struct) so every screen shares the same copy instead of its own.
+@Observable
+class MediaStore {
+    var items: [MediaItem] = SampleData.items
+    var friends: [Friend] = SampleData.friends
+}
+
+// Hard-coded starting data for Milestone 1; `let` now since edits happen in MediaStore.
 enum SampleData {
-    static var items: [MediaItem] = [
+    static let items: [MediaItem] = [
         MediaItem(title: "Dune: Part Two", type: .movie, rating: 5,
                   notes: "Incredible visuals and sound design.", date: "Oct 12, 2026", isShared: true),
         MediaItem(title: "Project Hail Mary", type: .book, rating: 5,
