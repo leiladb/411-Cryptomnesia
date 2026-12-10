@@ -13,6 +13,11 @@ struct ProfileView: View {
     
     // Goal of 12 entries a year (about one a month).
     private let yearlyGoal = 12
+    
+    // Only entries dated this year count toward the yearly goal.
+    private var loggedThisYear: Int {
+        store.items.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .year) }.count
+    }
 
     // Helper: average rating as text; kept separate so the empty check doesn't clutter the layout.
     private var averageRating: String {
@@ -51,10 +56,9 @@ struct ProfileView: View {
 
             VStack(alignment: .leading) {
                 // min() caps it at the goal so it never says "15 of 12".
-                Text("Yearly goal: \(min(store.items.count, yearlyGoal)) of \(yearlyGoal) logged")
-                    .font(.headline)
+                Text("Yearly goal: \(min(loggedThisYear, yearlyGoal)) of \(yearlyGoal) logged")
                 // ProgressView needs 0 to 1; min() stops it overflowing past full.
-                ProgressView(value: min(Double(store.items.count) / Double(yearlyGoal), 1))
+                ProgressView(value: min(Double(loggedThisYear) / Double(yearlyGoal), 1))
             }
 
             Toggle("Public profile", isOn: $isPublic)
