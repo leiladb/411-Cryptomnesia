@@ -9,11 +9,9 @@ struct HomeView: View {
     // nil = "All", otherwise a specific type (cleaner than using index 0 as "All").
     @State private var filter: MediaType? = nil
 
-    // Filtered items, keeping each one's original index so editing updates the right item.
-    private var visible: [(index: Int, item: MediaItem)] {
-        store.items.enumerated()
-            .filter { filter == nil || $0.element.type == filter }
-            .map { (index: $0.offset, item: $0.element) }
+    // Items matching the current filter; each keeps its id so edits and deletes hit the right one.
+    private var visible: [MediaItem] {
+        store.items.filter { filter == nil || $0.type == filter }
     }
 
     var body: some View {
@@ -53,26 +51,38 @@ struct HomeView: View {
             .padding(.horizontal)
 
             // Header sits outside the List so the two buttons don't get treated as one tappable row.
-            List(visible, id: \.index) { entry in
-                // Tapping a row opens it for editing.
-                NavigationLink {
-                    AddEditView(editingIndex: entry.index)
-                } label: {
-                    MediaRow(item: entry.item)
+            List {
+                // ForEach (not List(visible)) because .onDelete only works on ForEach.
+                ForEach(visible) { item in
+                    // Tapping a row opens it for editing.
+                    NavigationLink {
+                        AddEditView(editingID: item.id)
+                    } label: {
+                        MediaRow(item: item)
+                    }
                 }
+                // Swipe left on a row to delete it.
+                .onDelete(perform: delete)
             }
             // Plain style to match the old basic table view.
             .listStyle(.plain)
         }
         .navigationTitle("My Media")
         .toolbar {
-            // "+" opens a blank Add screen (no index = adding).
+            // "+" opens a blank Add screen (no id = adding).
             NavigationLink {
                 AddEditView()
             } label: {
                 Image(systemName: "plus")
             }
         }
+    }
+
+    // Helper: deletes swiped rows. The offsets are positions in the *filtered* list,
+    // so look up their ids first, then remove those ids from the full list.
+    private func delete(at offsets: IndexSet) {
+        let ids = offsets.map { visible[$0].id }
+        store.items.removeAll { ids.contains($0.id) }
     }
 }
 
