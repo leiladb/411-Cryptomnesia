@@ -109,7 +109,15 @@ struct MediaRow: View {
                     Text("\(item.type.rawValue)  \(stars)  \(item.date.formatted(date: .abbreviated, time: .omitted))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                // Preview of the notes (one line); tap the row to see them in full.
+                if !item.notes.isEmpty {
+                    Text(item.notes)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
+            
         } icon: {
             Image(systemName: item.type.symbolName)
         }
