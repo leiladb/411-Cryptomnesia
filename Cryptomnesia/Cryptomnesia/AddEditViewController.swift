@@ -9,8 +9,14 @@ struct AddEditView: View {
     // Closes this screen after saving, replaces popViewController.
     @Environment(\.dismiss) private var dismiss
 
-    // nil = adding a new entry, a number = editing the item at that index.
-    var editingIndex: Int? = nil
+    // nil = adding a new entry, an id = editing the entry with that id.
+    var editingID: UUID? = nil
+
+    // Where the edited entry currently sits in the store (looked up by id, so it's always right).
+    private var editingIndex: Int? {
+        guard let editingID else { return nil }
+        return store.items.firstIndex { $0.id == editingID }
+    }
 
     // Form values; @State makes the screen redraw when they change.
     @State private var title = ""
@@ -63,7 +69,7 @@ struct AddEditView: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle(editingIndex == nil ? "Add Entry" : "Edit Entry")
+        .navigationTitle(editingID == nil ? "Add Entry" : "Edit Entry")
         // Fill in the form when the screen opens (only matters when editing).
         .onAppear(perform: loadExistingItem)
         // Popup shown if you try to save without a title.
@@ -102,7 +108,9 @@ struct AddEditView: View {
         let date = editingIndex.map { store.items[$0].date }
             ?? Date().formatted(date: .abbreviated, time: .omitted)
 
-        let item = MediaItem(title: name,
+        // Keep the same id when editing so it stays the same entry; new entries get a fresh one.
+        let item = MediaItem(id: editingID ?? UUID(),
+                             title: name,
                              type: type,
                              rating: Int(rating),
                              notes: notes,
