@@ -22,7 +22,8 @@ enum MediaType: String, CaseIterable, Codable {
 
 // One logged piece of media.
 // Codable so the list can be turned into JSON and saved to disk.
-struct MediaItem: Codable {
+struct MediaItem: Codable, Identifiable {
+    var id = UUID()
     var title: String
     var type: MediaType
     var rating: Int          // 1...5
