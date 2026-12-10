@@ -28,7 +28,7 @@ struct MediaItem: Codable, Identifiable {
     var type: MediaType
     var rating: Int          // 1...5
     var notes: String
-    var date: String
+    var date: Date           // A real date so we can check the year (was a String).
     var isShared: Bool
 }
 
@@ -76,17 +76,21 @@ class MediaStore {
 
 // Starting data shown on first launch, before anything has been saved.
 enum SampleData {
+    // Helper: makes a Date from year, month, day so the sample data stays easy to read.
+    static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: year, month: month, day: day)) ?? .now
+    }
     static let items: [MediaItem] = [
         MediaItem(title: "Dune: Part Two", type: .movie, rating: 5,
-                  notes: "Incredible visuals and sound design.", date: "Oct 12, 2026", isShared: true),
+                  notes: "Incredible visuals and sound design.", date: day(2026, 10, 12), isShared: true),
         MediaItem(title: "Project Hail Mary", type: .book, rating: 5,
-                  notes: "Couldn't put it down.", date: "Oct 3, 2026", isShared: true),
+                  notes: "Couldn't put it down.",date: day(2026, 10, 3), isShared: true),
         MediaItem(title: "Currents - Tame Impala", type: .music, rating: 4,
-                  notes: "Great for late night drives.", date: "Sep 28, 2026", isShared: false),
+                  notes: "Great for late night drives.", date: day(2026, 9, 28), isShared: false),
         MediaItem(title: "Arcane", type: .show, rating: 5,
-                  notes: "Animation is unreal.", date: "Sep 15, 2026", isShared: true),
+                  notes: "Animation is unreal.",date: day(2026, 9, 15), isShared: true),
         MediaItem(title: "Everything Everywhere All at Once", type: .movie, rating: 4,
-                  notes: "Chaotic in the best way.", date: "Aug 30, 2026", isShared: false)
+                  notes: "Chaotic in the best way.",date: day(2026, 8, 30), isShared: false)
     ]
 
     static let friends: [Friend] = [
