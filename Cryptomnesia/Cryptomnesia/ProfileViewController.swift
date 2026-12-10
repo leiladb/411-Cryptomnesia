@@ -5,10 +5,12 @@ struct ProfileView: View {
 
     // Shared data so stats match what's been logged.
     @Environment(MediaStore.self) private var store
-
-    // UI-only for now, so it stays local instead of in the store.
-    @State private var isPublic = true
-
+    
+    // @AppStorage saves these settings automatically, so they stay after the app closes.
+    @AppStorage("profileName") private var name = "Your Name"
+    @AppStorage("profileHandle") private var handle = "@yourhandle"
+    @AppStorage("isPublicProfile") private var isPublic = true
+    
     // Goal of 12 entries a year (about one a month).
     private let yearlyGoal = 12
 
@@ -32,11 +34,12 @@ struct ProfileView: View {
 
             // Name and handle grouped with tighter spacing so they read as one block.
             VStack(spacing: 4) {
-                Text("Your Name")
+                               // TextFields instead of Text so you can tap to edit them.
+                TextField("Your name", text: $name)
                     .font(.title2)
-                Text("@yourhandle")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                TextField("@handle", text: $handle)
+                    .multilineTextAlignment(.center)
             }
 
             // Three stats side by side using the StatView helper below.
