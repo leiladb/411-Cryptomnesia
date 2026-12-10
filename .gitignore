@@ -1,0 +1,9 @@
+# macOS Finder files
+.DS_Store
+
+# Xcode per-user settings (window layout, schemes)
+xcuserdata/
+
+# Build output
+build/
+DerivedData/
