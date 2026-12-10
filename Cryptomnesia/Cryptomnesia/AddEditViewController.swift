@@ -24,6 +24,7 @@ struct AddEditView: View {
     @State private var rating = 3.0 // Double because Slider needs one, converted to Int on save.
     @State private var notes = ""
     @State private var isShared = false
+    @State private var date = Date() // Defaults to today; can be changed with the date picker.
 
     // Shows the "Missing title" popup when true.
     @State private var showMissingTitle = false
@@ -61,6 +62,8 @@ struct AddEditView: View {
             }
 
             Section {
+                // Lets you log something you finished on an earlier day.
+                DatePicker("Date", selection: $date, displayedComponents: .date)
                 Toggle("Share with friends", isOn: $isShared)
             }
 
@@ -91,6 +94,7 @@ struct AddEditView: View {
         rating = Double(item.rating)
         notes = item.notes
         isShared = item.isShared
+        date = item.date
     }
 
     // Helper: validates and saves; kept separate so all save logic is in one spot.
@@ -103,10 +107,6 @@ struct AddEditView: View {
             showMissingTitle = true
             return
         }
-
-        // Keep the original date when editing, use today's date for new entries.
-        let date = editingIndex.map { store.items[$0].date }
-            ?? Date().formatted(date: .abbreviated, time: .omitted)
 
         // Keep the same id when editing so it stays the same entry; new entries get a fresh one.
         let item = MediaItem(id: editingID ?? UUID(),
