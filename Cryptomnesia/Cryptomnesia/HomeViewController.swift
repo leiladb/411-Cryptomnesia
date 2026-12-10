@@ -106,7 +106,7 @@ struct MediaRow: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                Text("\(item.type.rawValue)  \(stars)  \(item.date)")
+                    Text("\(item.type.rawValue)  \(stars)  \(item.date.formatted(date: .abbreviated, time: .omitted))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
