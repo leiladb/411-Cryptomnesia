@@ -97,7 +97,15 @@ struct MediaRow: View {
         // Icon on the left, title + details stacked on the right.
         Label {
             VStack(alignment: .leading) {
-                Text(item.title)
+                 HStack {
+                    Text(item.title)
+                    // Small icon on entries shared with friends.
+                    if item.isShared {
+                        Image(systemName: "person.2.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Text("\(item.type.rawValue)  \(stars)  \(item.date)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
