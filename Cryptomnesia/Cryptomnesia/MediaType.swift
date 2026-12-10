@@ -2,7 +2,8 @@ import Foundation
 import Observation // Needed for @Observable below.
 
 // The four media types; CaseIterable lets the pickers loop over them automatically.
-enum MediaType: String, CaseIterable {
+// Codable lets it be saved to a file (stored as its raw text, e.g. "Movie").
+enum MediaType: String, CaseIterable, Codable {
     case movie = "Movie"
     case book = "Book"
     case music = "Music"
@@ -19,8 +20,9 @@ enum MediaType: String, CaseIterable {
     }
 }
 
-// One logged piece of media, unchanged from the UIKit version.
-struct MediaItem {
+// One logged piece of media.
+// Codable so the list can be turned into JSON and saved to disk.
+struct MediaItem: Codable {
     var title: String
     var type: MediaType
     var rating: Int          // 1...5
@@ -39,11 +41,39 @@ struct Friend {
 // A class (not a struct) so every screen shares the same copy instead of its own.
 @Observable
 class MediaStore {
-    var items: [MediaItem] = SampleData.items
+    // didSet runs after every add/edit, so changes are saved right away
+    // without the screens having to remember to call save().
+    var items: [MediaItem] {
+        didSet { save() }
+    }
     var friends: [Friend] = SampleData.friends
+
+    // File in the app's Documents folder where the list is kept between launches.
+    private let saveURL = URL.documentsDirectory.appending(path: "media.json")
+
+    init() {
+        // Load what was saved last time; on first launch (no file yet) use the sample data.
+        if let data = try? Data(contentsOf: saveURL),
+           let saved = try? JSONDecoder().decode([MediaItem].self, from: data) {
+            items = saved
+        } else {
+            items = SampleData.items
+        }
+    }
+
+    // Helper: writes the whole list to disk as JSON.
+    private func save() {
+        do {
+            let data = try JSONEncoder().encode(items)
+            // .atomic writes to a temp file first so a crash mid-save can't corrupt the old file.
+            try data.write(to: saveURL, options: .atomic)
+        } catch {
+            print("Could not save media items: \(error)")
+        }
+    }
 }
 
-// Hard-coded starting data for Milestone 1; `let` now since edits happen in MediaStore.
+// Starting data shown on first launch, before anything has been saved.
 enum SampleData {
     static let items: [MediaItem] = [
         MediaItem(title: "Dune: Part Two", type: .movie, rating: 5,
