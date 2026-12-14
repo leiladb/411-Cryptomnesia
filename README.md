@@ -69,7 +69,7 @@ The app uses a `NavigationStack` with **Home** as the root screen. Every other s
 
 ## How to Build & Run
 
-**Requirements:** a Mac with **Xcode 26** or later. The app runs on **iOS 17.0** or later.
+**Requirements:** a Mac with **Xcode 26** or later. The app runs on **iOS 26.5** or later.
 
 1. Clone the repository:
    ```bash
@@ -116,6 +116,7 @@ All source files are in `Cryptomnesia/Cryptomnesia/`:
 | **Milestone 1** | UIKit interface: view controllers, Auto Layout, `UIStackView`, `UITableView`, navigation |
 | **Milestone 2** | All screens rebuilt in SwiftUI |
 | **Final** | Working logic: saving to disk, edit and delete, dates and date picker, yearly goal, profile editing, friend invites |
+
 ---
 
 ## Known Limitations & Future Work
