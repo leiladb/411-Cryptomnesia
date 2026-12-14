@@ -28,13 +28,13 @@ Cryptomnesia is an iOS app for logging the media you consume: movies, books, mus
 
 | Home | Add Entry | Edit Entry |
 |:---:|:---:|:---:|
-| ![Home](screenshots/home.png) | ![Add Entry](screenshots/add.png) | ![Edit Entry](screenshots/edit.png) |
+| ![Home](screenshots/Simulator%20Screenshot%20-%20iPhone%2017%20Pro%20-%202026-12-13%20at%2022.23.24.png) | ![Add Entry](screenshots/Simulator%20Screenshot%20-%20iPhone%2017%20Pro%20-%202026-12-13%20at%2022.04.51.png) | ![Edit Entry](screenshots/Simulator%20Screenshot%20-%20iPhone%2017%20Pro%20-%202026-12-13%20at%2022.04.45.png) |
 
 | Profile | Friends | Invite a Friend |
 |:---:|:---:|:---:|
-| ![Profile](screenshots/profile.png) | ![Friends](screenshots/friends.png) | ![Invite](screenshots/invite.png) |
+| ![Profile](screenshots/Simulator%20Screenshot%20-%20iPhone%2017%20Pro%20-%202026-12-13%20at%2022.23.30.png) | ![Friends](screenshots/Simulator%20Screenshot%20-%20iPhone%2017%20Pro%20-%202026-12-13%20at%2022.04.58.png) | ![Invite](screenshots/Simulator%20Screenshot%20-%20iPhone%2017%20Pro%20-%202026-12-13%20at%2022.05.12.png) |
 
-*Screenshots taken in the iOS Simulator (iPhone 17). Milestone 1 (UIKit) screenshots are in [screenshots/milestone1](screenshots/milestone1/).*
+*Screenshots taken in the iOS Simulator (iPhone 17 Pro).*
 
 ---
 
@@ -111,12 +111,11 @@ All source files are in `Cryptomnesia/Cryptomnesia/`:
 
 ## Development History
 
-| Milestone | Focus | Version |
-|---|---|---|
-| **Milestone 1** | UIKit interface: view controllers, Auto Layout, `UIStackView`, `UITableView`, navigation | [`milestone-1`](../../tree/milestone-1) |
-| **Milestone 2** | All screens rebuilt in SwiftUI | [`milestone-2`](../../tree/milestone-2) |
-| **Final** | Working logic: saving to disk, edit and delete, dates and date picker, yearly goal, profile editing, friend invites | `main` |
-
+| Milestone | Focus |
+|---|---|
+| **Milestone 1** | UIKit interface: view controllers, Auto Layout, `UIStackView`, `UITableView`, navigation |
+| **Milestone 2** | All screens rebuilt in SwiftUI |
+| **Final** | Working logic: saving to disk, edit and delete, dates and date picker, yearly goal, profile editing, friend invites |
 ---
 
 ## Known Limitations & Future Work
